@@ -1,0 +1,1 @@
+I am what SCIMetacelloLoadSpec new answers on GemDB, which has no Metacello. A .smalltalk.ston can still name SCIMetacelloLoadSpec (for other platforms) and be read on GemDB, but loading me fails with an SCIError: on GemDB, projects load with Rowan.
