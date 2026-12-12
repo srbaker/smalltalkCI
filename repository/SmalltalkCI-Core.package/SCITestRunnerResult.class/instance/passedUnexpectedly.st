@@ -1,3 +1,3 @@
 accessing
 passedUnexpectedly
-	^ testError isNil and: [ (testCase shouldPass) not ]
+	^ testError isNil and: [ (SmalltalkCI shouldPass: testCase) not ]

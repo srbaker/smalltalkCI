@@ -1,5 +1,5 @@
 accessing
 errored
 	testError
-		ifNotNil: [ ^ self testCase shouldPass and: [ (self testError isKindOf: TestFailure) not ] ].
+		ifNotNil: [ ^ (SmalltalkCI shouldPass: self testCase) and: [ (self testError isKindOf: TestFailure) not ] ].
 	^ false
