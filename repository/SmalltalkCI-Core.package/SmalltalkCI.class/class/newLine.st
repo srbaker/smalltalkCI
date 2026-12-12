@@ -1,3 +1,3 @@
 compatibility
 newLine
-	^ String cr
+	^ String with: Character cr
