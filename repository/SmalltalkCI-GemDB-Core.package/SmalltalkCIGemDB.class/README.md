@@ -1,0 +1,1 @@
+I am the smalltalkCI platform class for GemDB 4.0 (GemStone/S 64 4.0.0.a10 and later) on a Rowan stone without Metacello, GLASS or GsDevKit. I reuse SmalltalkCIGemstone and override what needs Monticello, Metacello or the GLASS file classes: packages and projects come from Rowan, files go through GsFile.

@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SmalltalkCIGemstone",
+	"category" : "SmalltalkCI-GemDB-Core",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SmalltalkCIGemDB",
+	"type" : "normal"
+}
