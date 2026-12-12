@@ -5,7 +5,7 @@ testTravisFold
 	SmalltalkCI platformClass travisFold: 'Some Stage Title' id: 'stage_id' on: stream block: [ stream nextPutAll: '@@@' ].
 	result := stream contents.
 	"Check content and respect order"
-	index := result findString: 'travis_fold:start:stage_id'.
+	index := result findString: 'travis_fold:start:stage_id' startingAt: 1.
 	self assert: index = 1.
 	index := result findString: 'travis_time:start:stage_id_timer' startingAt: index.
 	self assert: index > 0.

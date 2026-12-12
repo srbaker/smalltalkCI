@@ -10,7 +10,7 @@ testReportFailure
 	result := stream contents.
 	expectedTests := SmalltalkCITest expectedTests: SCIExcludedTests.
 	"Check content and respect order"
-	index := result findString: '<?xml version="1.0" encoding="UTF-8"?>'.
+	index := result findString: '<?xml version="1.0" encoding="UTF-8"?>' startingAt: 1.
 	self assert: index = 1.
 	index := result findString: '<testsuite name="XML-testReportFailure"' startingAt: index.
 	self assert: index > 0.

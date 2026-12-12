@@ -4,7 +4,7 @@ testTravisDetection
 	path := SmalltalkCI platformClass imagePath.
 	hasJoshsApproval := (SmalltalkCI getEnv: 'HAS_JOSH_K_SEAL_OF_APPROVAL') notNil.
 	"Linux or macOS path"
-	isTravisPath := ((path findString: '/home/travis/') = 1) or: [ (path findString: '/Users/travis/') = 1 ].
+	isTravisPath := ((path findString: '/home/travis/' startingAt: 1) = 1) or: [ (path findString: '/Users/travis/' startingAt: 1) = 1 ].
 	(hasJoshsApproval and: isTravisPath)
 		ifTrue: [ self assert: SmalltalkCI isTravisBuild ]
 		ifFalse: [ self deny: SmalltalkCI isTravisBuild ].
