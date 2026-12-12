@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SCITestRunnerResult",
+	"category" : "SmalltalkCI-GemDB-Core",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIGemDBTestRunnerResult",
+	"type" : "normal"
+}

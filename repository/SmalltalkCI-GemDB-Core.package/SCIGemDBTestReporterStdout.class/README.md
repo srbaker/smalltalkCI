@@ -1,0 +1,1 @@
+I print test results to stdout on GemDB, as SCIGemStoneTestReporterStdout does, without GsFile>>crlf and UTF8Encoding, which GemDB lacks.

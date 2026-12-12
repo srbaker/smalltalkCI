@@ -1,0 +1,1 @@
+I am the project under test when SmalltalkCIGemDBTest runs SmalltalkCIGemDB loadAndTest:xmlLogDirPath:. My test passes, unless SmalltalkCIGemDBTest has asked it to fail (SessionTemps at: #SCIGemDBFixtureShouldFail), so a red run can be checked too.

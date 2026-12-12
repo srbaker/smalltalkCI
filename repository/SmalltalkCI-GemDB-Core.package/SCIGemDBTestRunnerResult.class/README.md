@@ -1,0 +1,1 @@
+I am the result of one test on GemDB (see SCIGemDBTestRunner). I title myself as SCITestRunnerResult does, without Character class>>value: and String>>contractTo:, which GemDB lacks.
