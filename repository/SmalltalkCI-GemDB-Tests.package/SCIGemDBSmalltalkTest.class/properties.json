@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "TestCase",
+	"category" : "SmalltalkCI-GemDB-Tests",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [ "facade" ],
+	"name" : "SCIGemDBSmalltalkTest",
+	"type" : "normal"
+}

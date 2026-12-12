@@ -1,0 +1,10 @@
+RwLoadComponent {
+	#name : 'Core',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'SmalltalkCI-Core',
+		'SmalltalkCI-GemStone-Core'
+	],
+	#comment : 'The platform-independent core and the GemStone platform layer. Compiles on GemDB only with the bindings the preload doit of the GemDB component makes.'
+}

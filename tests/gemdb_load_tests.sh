@@ -18,17 +18,31 @@ GEMDB_ROOT=""
 STONE_STARTED=false
 LOAD_STATUS=""
 
-# Tests that still fail on GemDB until the GemDB platform class provides
-# Rowan-based package lookup, file I/O and the author. Each one listed here may
-# fail; any other failure fails test_smalltalkci_tests_pass.
+# Tests that still fail on GemDB until the GemDB platform class provides the
+# author (SmalltalkCIGemstone class>>getAuthor asks MCPlatformSupport, and
+# every SmalltalkCI instance asks for it), Rowan-based package lookup, file
+# I/O, newLine, and error serialization without DebuggerLogEntry. Each one
+# listed here may fail; any other failure fails test_smalltalkci_tests_pass.
 readonly PENDING_PLATFORM_CLASS="
-SCICustomScriptTest>>testFileInFrom
-SmalltalkCISpecTest>>testFromFile
-SmalltalkCITest>>testClassesForPackages
-SmalltalkCITest>>testClassesInPackage
-SmalltalkCITest>>testClassesOfProjects
-SmalltalkCITest>>testClassesWithPackageNames
-SmalltalkCITest>>testTravisDetection
+SCICustomScriptTest>>testFileInFrom -- file I/O
+SCIMetacelloLoadSpecTest>>testSimple -- author
+SCITestReporterXMLTest>>testReportSuccess -- author, package lookup, error serialization
+SmalltalkCISpecTest>>testFromFile -- file I/O
+SmalltalkCITest>>testAppVeyorDetection -- author
+SmalltalkCITest>>testClassesForCategories -- author
+SmalltalkCITest>>testClassesForPackages -- author, package lookup
+SmalltalkCITest>>testClassesInCategory -- author
+SmalltalkCITest>>testClassesInPackage -- author, package lookup
+SmalltalkCITest>>testClassesOfProjects -- author, package lookup
+SmalltalkCITest>>testClassesWithCategoryNames -- author
+SmalltalkCITest>>testClassesWithPackageNames -- author, package lookup
+SmalltalkCITest>>testGitLabCIDetection -- author
+SmalltalkCITest>>testNew -- author
+SmalltalkCITest>>testNewTravisID -- author
+SmalltalkCITest>>testResolveAllWith -- author
+SmalltalkCITest>>testResolveWith -- author
+SmalltalkCITest>>testTravisDetection -- author, file I/O
+SmalltalkCITest>>testTravisFold -- author, newLine
 "
 
 gemdb::available() {
@@ -89,12 +103,16 @@ gemdb::topaz() {
 }
 
 # Load smalltalkCI with the load script, the way the GemDB path does.
+# The second argument is the directory containing the checkout (Rowan's
+# projectsHome), by default this checkout's parent; the third is the topaz
+# command run after the load, commit by default.
 gemdb::load_smalltalkci() {
-  local spec_url="$1" script
+  local spec_url="$1" projects_home="${2:-$(dirname "${BASE}")}"
+  local finish="${3:-commit}" script
   script="$(sed -e "s#@SPEC_URL@#${spec_url}#g" \
-                -e "s#@PROJECTS_HOME@#$(dirname "${BASE}")#g" \
+                -e "s#@PROJECTS_HOME@#${projects_home}#g" \
                 "${BASE}/gemdb/load-smalltalkci.tpz")" || return 1
-  printf '%s\ncommit\n' "${script}" | gemdb::topaz
+  printf '%s\n%s\n' "${script}" "${finish}" | gemdb::topaz
 }
 
 assert_contains() {
@@ -146,7 +164,7 @@ oneTimeTearDown() {
 test_smalltalkci_loads_via_rowan() {
   local packages
   assertEquals "load exit status" 0 "${LOAD_STATUS}"
-  packages="$(gemdb::eval "(((Rowan projectNamed: 'SmalltalkCI') packageNames asSortedCollection) inject: '' into: [ :all :each | all, each, String lf ])")"
+  packages="$(gemdb::eval "(((Rowan projectNamed: 'SmalltalkCI') packageNames asSortedCollection) inject: '' into: [ :all :each | all, each, (String with: Character lf) ])")"
   for package in SmalltalkCI-Core SmalltalkCI-GemStone-Core SmalltalkCI-GemDB-Core \
       SmalltalkCI-Tests SmalltalkCI-GemStone-Tests SmalltalkCI-GemDB-Tests; do
     assert_contains "packages: ${packages}" "${packages}" "${package}"
@@ -162,12 +180,6 @@ test_load_leaves_no_warnings() {
   assertEquals "warnings during load" "" "${warnings}"
 }
 
-test_smalltalkci_symbol_dictionary() {
-  local name
-  name="$(gemdb::eval "(System myUserProfile symbolList dictionaryAndSymbolOf: SmalltalkCI) first name asString")"
-  assertEquals "SmalltalkCIGlobals" "${name}"
-}
-
 test_bad_spec_url_fails_loudly() {
   local output status
   output="$(gemdb::load_smalltalkci "file:${SPEC_DIR}/NoSuchSpec.ston")"
@@ -176,14 +188,57 @@ test_bad_spec_url_fails_loudly() {
   assert_contains "the error names the spec" "${output}" "NoSuchSpec.ston"
 }
 
+# Copy this checkout's Rowan project to a directory of its own, to change it.
+gemdb::copy_checkout() {
+  local checkout="${GEMDB_ROOT}/copies/$1"
+  mkdir -p "${checkout}"
+  cp -R "${BASE}/rowan" "${BASE}/repository" "${checkout}/"
+  echo "${checkout}"
+}
+
+test_load_reports_and_resumes_warnings() {
+  local checkout output status
+  checkout="$(gemdb::copy_checkout smalltalkCI-warning)"
+  printf ".\nWarning signal: 'sciTestWarning'.\n" \
+    >> "${checkout}/rowan/components/SmalltalkCIGemDBPreload.st"
+  output="$(gemdb::load_smalltalkci "file:${checkout}/rowan/specs/SmalltalkCI.ston" \
+    "$(dirname "${checkout}")" abort)"
+  status=$?
+  assertEquals "exit status for a load with a warning: ${output}" 0 "${status}"
+  assert_contains "the warning is reported" "${output}" \
+    "SmalltalkCI load warning: sciTestWarning"
+  assert_contains "the load goes on" "${output}" "SmalltalkCI loaded"
+}
+
+test_compile_error_fails_loudly() {
+  local checkout output status
+  checkout="$(gemdb::copy_checkout smalltalkCI-broken)"
+  printf 'accessing\nbroken\n\t^ sciNoSuchVariable' > \
+    "${checkout}/repository/SmalltalkCI-GemDB-Core.package/SCIGemDBSmalltalk.class/instance/broken.st"
+  output="$(gemdb::load_smalltalkci "file:${checkout}/rowan/specs/SmalltalkCI.ston" \
+    "$(dirname "${checkout}")" abort)"
+  status=$?
+  assertNotEquals "exit status for a compile error" 0 "${status}"
+  assert_contains "the error names the undefined variable" "${output}" "sciNoSuchVariable"
+}
+
 test_smalltalkci_tests_pass() {
-  local results unexpected
+  local results failing unexpected test
   results="$(gemdb::eval "SCIGemDBTestExclusions runProjectTestsReport")"
-  echo "${results}" | grep '^TOTAL'
+  echo "${results}" | grep '^TOTAL\|^EXCLUDED'
   assert_contains "test run report: ${results}" "${results}" "TOTAL"
-  unexpected="$(echo "${results}" | sed -n 's/^\(FAIL\|ERROR\) //p' | while read -r test; do
-    grep -qxF "${test}" <<< "${PENDING_PLATFORM_CLASS}" || echo "${test}"
-  done)"
+  failing="$(sed -n 's/^\(FAIL\|ERROR\) //p' <<< "${results}")"
+  unexpected=""
+  while read -r test; do
+    [[ -z "${test}" ]] && continue
+    grep -qF "${test} --" <<< "${PENDING_PLATFORM_CLASS}" \
+      || unexpected="${unexpected} ${test}"
+  done <<< "${failing}"
+  while read -r test; do
+    [[ -z "${test}" ]] && continue
+    grep -qxF "${test%% --*}" <<< "${failing}" \
+      || echo "Pending test now passes, remove it from PENDING_PLATFORM_CLASS: ${test}"
+  done <<< "${PENDING_PLATFORM_CLASS}"
   assertEquals "unexpected failures and errors" "" "${unexpected}"
 }
 

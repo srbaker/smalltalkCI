@@ -1,0 +1,12 @@
+RwProjectSpecificationV3 {
+	#specName : 'project',
+	#projectVersion : '0.0.1',
+	#projectSpecPath : 'rowan',
+	#componentsPath : 'rowan/components',
+	#packagesPath : 'repository',
+	#projectsPath : 'rowan/projects',
+	#specsPath : 'rowan/specs',
+	#packageFormat : 'filetree',
+	#packageConvention : 'Monticello',
+	#comment : 'smalltalkCI as a Rowan project, for GemDB 4.0 (GemStone/S 64 4.0.0.a10 and later). The packages are the filetree packages in repository/, which Pharo, Squeak and GsDevKit load with Metacello.'
+}

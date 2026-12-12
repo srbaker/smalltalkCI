@@ -1,0 +1,48 @@
+! ===============================================================================
+! Load smalltalkCI into the current topaz session through its Rowan spec, on
+! GemDB 4.0 (GemStone/S 64 4.0.0.a10 and later, from extent0.rowan3.dbf).
+! ===============================================================================
+! Fragment, not a runnable script: callers splice it into a topaz stream after
+! `login` (as DataCurator or another user that Rowan loads for), with
+!   @SPEC_URL@       a file: URL to a load spec in the checkout:
+!                    file:<checkout>/rowan/specs/SmalltalkCI.ston, or
+!                    SmalltalkCI-Tests.ston to load smalltalkCI's tests too
+!   @PROJECTS_HOME@  the directory containing the checkout
+! The caller sets `iferr 2 exit 1` (or similar) so that a load error -- a bad
+! spec URL, a compile error -- ends topaz with a non-zero status and Rowan's
+! message. Does NOT commit: the caller decides whether to persist the load.
+! ===============================================================================
+
+run
+| symbolList tools kernel spec resolved revisionNotification initNotification deleteNotification |
+symbolList := (AllUsers userWithId: 'SystemUser') symbolList.
+tools := symbolList detect: [ :each | each name = #RowanTools ].
+kernel := symbolList detect: [ :each | each name = #RowanKernel ].
+revisionNotification := tools at: #RwAllowChangeRepositoryRevisionOnResolveNotification.
+initNotification := kernel at: #RwExecuteClassInitializeMethodsAfterLoadNotification.
+deleteNotification := kernel at: #RwDeleteClassFromSystemNotification.
+spec := (tools at: #RwSpecification) fromUrl: '@SPEC_URL@'.
+spec projectsHome: '@PROJECTS_HOME@'.
+"Rowan finds the checkout at projectsHome/projectAlias, and the alias defaults
+ to the project name. Name the checkout's own directory instead (the fourth
+ component from the end of .../<checkout>/rowan/specs/<spec>.ston), so a
+ checkout not called SmalltalkCI -- a git worktree, a CI build dir -- loads."
+spec projectAlias: (('@SPEC_URL@' subStrings: '/') reverse at: 4).
+"Answer every notification the load can raise rather than leave it waiting on
+ a person: keep the checkout's revision as it is, run class initializers,
+ delete classes that left the project, and report and resume any Warning so
+ an unattended run neither halts nor hides it. Errors are not handled: they
+ end the load with Rowan's message."
+resolved := [ spec resolveProject ]
+	on: revisionNotification do: [ :ex | ex resume: false ].
+[[[[ resolved load ]
+	on: revisionNotification do: [ :ex | ex resume: false ]]
+	on: initNotification do: [ :ex | ex resume: true ]]
+	on: deleteNotification do: [ :ex | ex resume: true ]]
+	on: Warning do: [ :ex |
+		GsFile stdout
+			nextPutAll: 'SmalltalkCI load warning: ' , ex messageText asString;
+			lf.
+		ex resume: true ].
+^ 'SmalltalkCI loaded'
+%

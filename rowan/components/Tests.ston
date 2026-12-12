@@ -1,0 +1,11 @@
+RwLoadComponent {
+	#name : 'Tests',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'SmalltalkCI-Tests',
+		'SmalltalkCI-GemStone-Tests',
+		'SmalltalkCI-GemDB-Tests'
+	],
+	#comment : 'The tests of smalltalkCI itself. SmalltalkCI-Excluded-Tests is left out: it extends Object, which DataCurator may not change. The tests that need its fixtures, and those that apply only to Metacello or Monticello, are listed with a reason in SCIGemDBTestExclusions class>>excludedTests.'
+}
