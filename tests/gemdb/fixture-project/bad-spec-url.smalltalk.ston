@@ -1,0 +1,12 @@
+SmalltalkCISpec {
+  #name : 'SCIFixtureProject-bad-spec-url',
+  #loading : [
+    SCIRowanLoadSpec {
+      #specUrl : 'rowan/specs/NoSuchFixtureSpec.ston',
+      #platforms : [ #gemdb ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'Fixture-Passing' ]
+  }
+}

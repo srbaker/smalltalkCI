@@ -1,0 +1,10 @@
+RwLoadComponent {
+	#name : 'Core',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'Fixture-Passing',
+		'Fixture-Failing'
+	],
+	#comment : ''
+}

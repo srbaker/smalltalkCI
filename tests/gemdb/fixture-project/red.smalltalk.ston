@@ -1,0 +1,12 @@
+SmalltalkCISpec {
+  #name : 'SCIFixtureProject-red',
+  #loading : [
+    SCIRowanLoadSpec {
+      #specUrl : 'rowan/specs/SCIFixtureProject.ston',
+      #platforms : [ #gemdb ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'Fixture-Passing', 'Fixture-Failing' ]
+  }
+}
