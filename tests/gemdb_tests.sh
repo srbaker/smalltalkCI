@@ -87,6 +87,31 @@ test_check_version_rejects_missing_version_file() {
   assert_contains "${output}" "version.txt"
 }
 
+test_run_build_fails_fast_without_product() {
+  local output
+
+  if output="$(unset GEMSTONE; run_build 2>&1)"; then
+    fail "run_build should fail without a product"
+  fi
+  assert_contains "${output}" "No GemDB product"
+  if [[ "${output}" == *"Creating GemDB stone"* ]]; then
+    fail "No stone should be created without a product"
+  fi
+}
+
+test_run_build_rejects_old_product() {
+  local output
+
+  if output="$(run_build --gemdb-PRODUCT="${FIXTURES}/4.0.0.a9" 2>&1)"; then
+    fail "run_build should refuse 4.0.0.a9"
+  fi
+  assert_contains "${output}" \
+    "GemDB 4.0.0.a10 or later required, found 4.0.0.a9"
+  if [[ "${output}" == *"Creating GemDB stone"* ]]; then
+    fail "No stone should be created for an old product"
+  fi
+}
+
 test_run_sh_dispatches_GemDB64() {
   local output
 
