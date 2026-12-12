@@ -330,22 +330,81 @@ gemdb::stop_on_exit() {
 }
 
 ################################################################################
-# Work done in the running stone. For now this only checks that topaz can log
-# in; loading smalltalkCI and running the project's tests go here.
+# Print <string> as a Smalltalk string literal body: single quotes doubled.
 # Arguments:
-#   Stone name, root directory
+#   String
+################################################################################
+gemdb::smalltalk_quote() {
+  printf '%s' "${1//\'/\'\'}"
+}
+
+################################################################################
+# Write the topaz script that loads smalltalkCI through its Rowan spec
+# (gemdb/load-smalltalkci.tpz) and then loads and tests the project that
+# <ston> describes, writing the JUnit XML to <xml_dir>.
+# Globals:
+#   SMALLTALK_CI_HOME
+# Arguments:
+#   Script file, smalltalkCI spec (.ston) file, XML directory
+################################################################################
+gemdb::write_session_script() {
+  local script="$1"
+  local ston="$2"
+  local xml_dir="$3"
+  local home spec_url projects_home fragment
+
+  home="$(cd "${SMALLTALK_CI_HOME}" && pwd)"
+  spec_url="$(gemdb::smalltalk_quote "file:${home}/rowan/specs/SmalltalkCI.ston")"
+  projects_home="$(gemdb::smalltalk_quote "$(dirname "${home}")")"
+  fragment="$(< "${SMALLTALK_CI_HOME}/gemdb/load-smalltalkci.tpz")"
+  fragment="${fragment//@SPEC_URL@/"${spec_url}"}"
+  fragment="${fragment//@PROJECTS_HOME@/"${projects_home}"}"
+  {
+    printf '%s\n' "${fragment}"
+    printf 'run\n'
+    printf "SmalltalkCIGemDB loadAndTest: '%s' xmlLogDirPath: '%s'.\n" \
+      "$(gemdb::smalltalk_quote "${ston}")" \
+      "$(gemdb::smalltalk_quote "${xml_dir}")"
+    printf '%%\n'
+  } > "${script}"
+}
+
+################################################################################
+# Load smalltalkCI into the running stone, then load and test the project, in
+# one topaz session. SmalltalkCIGemDB reads and deletes the build status after
+# each stage and signals an error on red, which makes topaz exit non-zero; so a
+# zero exit means the project loaded and its tests passed, and only then is
+# [success] reported.
+# Globals:
+#   SMALLTALK_CI_BUILD
+#   BUILD_STATUS_FILE
+# Arguments:
+#   Stone name, root directory, smalltalkCI spec (.ston) file
 ################################################################################
 gemdb::run_session() {
   local stone="$1"
   local root="$2"
+  local ston="$3"
   local script="${root}/session.tpz"
+  local status=0
 
-  printf 'run\n%s\n%%\n' "System _version" > "${script}"
-  gemdb::topaz "${stone}" "${script}"
+  gemdb::write_session_script "${script}" "${ston}" "${SMALLTALK_CI_BUILD}"
+  rm -f "${BUILD_STATUS_FILE}"
+  fold_start run_session "Loading and testing project on GemDB..."
+    gemdb::topaz "${stone}" "${script}" || status=$?
+  fold_end run_session
+
+  if is_nonzero "${status}"; then
+    print_error_and_exit "GemDB build failed: the project did not load or \
+its tests did not pass (see above)."
+  fi
+  echo "[success]" > "${BUILD_STATUS_FILE}"
 }
 
 ################################################################################
 # Main entry point for GemDB builds.
+# Locals:
+#   config_ston
 # Globals:
 #   SMALLTALK_CI_BUILD
 # Arguments:
@@ -375,5 +434,5 @@ run_build() {
     gemdb::create_stone "${product_dir}" "${root}" "${stone}" "${ldi}"
   fold_end create_stone
 
-  gemdb::run_session "${stone}" "${root}"
+  gemdb::run_session "${stone}" "${root}" "${config_ston}"
 }
