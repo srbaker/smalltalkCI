@@ -1,0 +1,1 @@
+I test SCIRowanLoadSpec. The loading tests load the tiny Rowan projects under tests/gemdb/ in the SmalltalkCI checkout (fixture-rowan and its variants), with SCIRowanLoadSpecMockPlatform installed as a #gemdb platform, and unload them again in tearDown.

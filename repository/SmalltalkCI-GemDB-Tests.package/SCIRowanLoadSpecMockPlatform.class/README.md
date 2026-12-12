@@ -1,0 +1,1 @@
+I stand in for the SmalltalkCI platform class in SCIRowanLoadSpecTest, so that a test can run a load spec on a platform with a given symbol (#gemdb, before or without SmalltalkCIGemDB) and read what it printed.
