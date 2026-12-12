@@ -13,5 +13,7 @@ classesToTest
 	self testing at: #'include'
 		ifPresent: [ :includeDict | classes addAll: (SmalltalkCI platformClass platformClass classesFrom: includeDict) ].
 	self testing at: #'exclude'
- 		ifPresent: [ :excludeDict | classes removeAllFoundIn: (SmalltalkCI platformClass classesFrom: excludeDict) ].
+ 		ifPresent: [ :excludeDict |
+			(SmalltalkCI platformClass classesFrom: excludeDict)
+				do: [ :each | classes remove: each ifAbsent: [ nil ] ] ].
 	^ classes select: [ :cl | cl inheritsFrom: TestCase ]
