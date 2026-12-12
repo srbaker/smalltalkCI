@@ -227,6 +227,7 @@ select_smalltalk() {
                 Pharo32-stable Pharo32-alpha Pharo32-15 Pharo32-14 Pharo32-13 Pharo32-12 Pharo32-9.0 Pharo32-8.0 Pharo32-7.0 Pharo32-6.0 Pharo32-5.0
                 Pharo32-4.0 Pharo32-3.0
                 GemStone64-3.6.5 GemStone64-3.6.0 GemStone64-3.5.8 GemStone64-3.5.3
+                GemDB64-4.0.0.a10
                 GToolkit64-release
                 Moose64-trunk Moose64-13 Moose64-12 Moose64-11 Moose64-10 Moose64-9.0"
 
@@ -245,7 +246,7 @@ select_smalltalk() {
     set -o posix  # fixes SIGINT during select
     select selection in $images; do
       case "${selection}" in
-        Squeak*|Pharo*|GemStone*|GToolkit*|Moose*)
+        Squeak*|Pharo*|GemDB*|GemStone*|GToolkit*|Moose*)
           config_smalltalk="${selection}"
           break
           ;;
@@ -323,6 +324,10 @@ parse_options() {
       ;;
     -d | --debug)
       config_debug="true"
+      shift
+      ;;
+    --gemdb-*)
+      # Reserved namespace for GemDB options
       shift
       ;;
     --gs-*)
@@ -523,6 +528,10 @@ run() {
     Pharo*|Moose*)
       print_info "Starting Pharo build..."
       source "${SMALLTALK_CI_HOME}/pharo/run.sh"
+      ;;
+    GemDB*)
+      print_info "Starting GemDB build..."
+      source "${SMALLTALK_CI_HOME}/gemdb/run.sh"
       ;;
     GemStone*)
       print_info "Starting GemStone build..."
