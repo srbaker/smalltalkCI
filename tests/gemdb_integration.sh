@@ -9,6 +9,10 @@
 readonly BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly FIXTURES="${BASE}/tests/gemdb/fixtures"
 readonly RUNS="${BASE}/_builds/gemdb_integration_$$"
+readonly E2E_PROJECT="${BASE}/tests/gemdb/fixture-project"
+# helpers.sh fixes BUILD_STATUS_FILE when it is sourced; point it into RUNS
+# for the tests that call run_build directly.
+export SMALLTALK_CI_BUILD="${RUNS}/run_build"
 source "${BASE}/helpers.sh"
 source "${BASE}/gemdb/run.sh"
 
@@ -64,7 +68,7 @@ oneTimeSetUp() {
 }
 
 oneTimeTearDown() {
-  local locks
+  local locks build
 
   # Never delete the root of a service that is still running: its lock files
   # are the only way to stop it by name.
@@ -74,6 +78,20 @@ oneTimeTearDown() {
       echo "Keeping ${RUNS}: a service is still running in $(dirname "${locks}")" 1>&2
       return
     fi
+  done
+  # Remove the build folders run.sh made for the end-to-end cases.
+  for build in "${RUNS}"/e2e/*/build; do
+    [[ -f "${build}" ]] || continue
+    build="$(cat "${build}")"
+    [[ "${build}" == "${BASE}/_builds/"* ]] || continue
+    for locks in $(find "${build}" -type d -name locks); do
+      if GEMSTONE_GLOBAL_DIR="$(dirname "${locks}")" "${PRODUCT}/bin/gslist" \
+          -clv > /dev/null 2>&1; then
+        echo "Keeping ${build}: a service is still running in it" 1>&2
+        continue 2
+      fi
+    done
+    rm -rf "${build}"
   done
   rm -rf "${RUNS}"
 }
@@ -166,11 +184,14 @@ test_run_build_stops_stone() {
   local output status=0 stone root
 
   output="$(
-    export SMALLTALK_CI_BUILD="${RUNS}/run_build"
+    export SMALLTALK_CI_HOME="${BASE}" SCIII_BUILD="${SMALLTALK_CI_BUILD}"
+    config_ston="${E2E_PROJECT}/.smalltalk.ston"
     mkdir -p "${SMALLTALK_CI_BUILD}"
     run_build --gemdb-PRODUCT="${PRODUCT}" 2>&1
   )" || status=$?
   assertEquals "run_build should succeed: ${output}" 0 "${status}"
+  assertEquals "run_build should report success" "[success]" \
+    "$(cat "${BUILD_STATUS_FILE}" 2>/dev/null)"
   read -r stone root <<< "$(reported_stone "${output}")"
   assertNotNull "run_build should report its stone: ${output}" "${stone}"
   assert_contains "${root}" "${RUNS}/run_build/"
@@ -181,8 +202,8 @@ test_run_build_stops_stone() {
 test_run_sh_stops_stone_after_failure() {
   local output status=0 stone root
 
-  # The build stops after the stone lifecycle, so nothing reports a build
-  # status and run.sh fails. The EXIT trap must still stop the stone.
+  # The project's spec loads and tests nothing, so smalltalkCI fails the build
+  # ("No tests were executed"). The EXIT trap must still stop the stone.
   output="$(
     cd "${FIXTURES}/project"
     env -u SMALLTALK_CI_HOME "${BASE}/run.sh" --no-color --no-tracking \
@@ -190,7 +211,7 @@ test_run_sh_stops_stone_after_failure() {
   )" || status=$?
   assertNotEquals "${output}" 0 "${status}"
   assert_contains "${output}" "Starting GemDB build"
-  assert_contains "${output}" "Build was unable to report final build status"
+  assert_contains "${output}" "No tests were executed"
   read -r stone root <<< "$(reported_stone "${output}")"
   assertNotNull "run.sh should report its stone: ${output}" "${stone}"
   is_file "${root}/log/${stone}.log" || fail "the stone should have run in ${root}"
@@ -222,6 +243,142 @@ test_run_sh_rejects_old_product() {
   if [[ "${output}" == *"Creating GemDB stone"* ]]; then
     fail "No stone should be created for an old product"
   fi
+}
+
+################################################################################
+# End to end: ./run.sh on the fixture project, with a real stone.
+################################################################################
+
+# Run ./run.sh on the fixture project's smalltalkCI spec <spec> once, and keep
+# what it did under ${RUNS}/e2e/<case>: its output, exit status, stone, stone
+# root and build folder. Later calls for the same case reuse the first run.
+e2e_build() {
+  local case="$1" spec="$2"
+  local dir="${RUNS}/e2e/${case}"
+  local output status=0 stone root
+
+  if [[ -f "${dir}/status" ]]; then
+    return 0
+  fi
+  mkdir -p "${dir}"
+  output="$(
+    cd "${E2E_PROJECT}"
+    env -u SMALLTALK_CI_HOME "${BASE}/run.sh" --no-color --no-tracking \
+      -s GemDB64-4.0.0.a10 --gemdb-PRODUCT="${PRODUCT}" "${spec}" 2>&1
+  )" || status=$?
+  printf '%s\n' "${output}" > "${dir}/output"
+  read -r stone root <<< "$(reported_stone "${output}")"
+  echo "${stone}" > "${dir}/stone"
+  echo "${root}" > "${dir}/root"
+  if [[ -n "${root}" ]]; then
+    dirname "${root}" > "${dir}/build"
+  else
+    : > "${dir}/build"
+  fi
+  echo "${status}" > "${dir}/status"
+}
+
+e2e() {
+  cat "${RUNS}/e2e/$1/$2"
+}
+
+# Print the path of the JUnit XML that the build of <case> wrote as <name>.xml.
+e2e_xml_file() {
+  echo "$(e2e "$1" build)/$2.xml"
+}
+
+# Fail unless the build of <case> wrote <name>.xml. Run it in the test's own
+# shell, not in $(...), so that the failure counts.
+assert_xml_written() {
+  if [[ ! -f "$(e2e_xml_file "$1" "$2")" ]]; then
+    fail "No JUnit XML at $(e2e_xml_file "$1" "$2"): $(e2e "$1" output)"
+    return 1
+  fi
+}
+
+# Print the <testcase> element of <xml> for the test <selector>. The reporter
+# ends lines with CR, as it does on Pharo; read those as line ends.
+xml_testcase_element() {
+  tr '\r' '\n' <<< "$1" | awk -v name="name=\"$2\"" '
+    /<testcase / && index($0, name) { found = 1 }
+    found { print }
+    found && /<\/testcase>/ { exit }'
+}
+
+# Fail unless <xml> records the test <selector> with result <kind>: failure,
+# error or pass.
+assert_testcase_result() {
+  local xml="$1" selector="$2" kind="$3" element
+  element="$(xml_testcase_element "${xml}" "${selector}")"
+  if [[ -z "${element}" ]]; then
+    fail "No testcase ${selector} in: ${xml}"
+  elif [[ "${kind}" == pass ]]; then
+    if [[ "${element}" == *"<failure "* || "${element}" == *"<error "* ]]; then
+      fail "Expected test ${selector} to pass: ${element}"
+    fi
+  elif [[ "${element}" != *"<${kind} "* ]]; then
+    fail "Expected test ${selector} to be recorded as a ${kind}: ${element}"
+  fi
+}
+
+test_e2e_green() {
+  local xml
+
+  e2e_build green .smalltalk.ston
+  assertEquals "a passing project should exit 0: $(e2e green output)" \
+    0 "$(e2e green status)"
+  assert_xml_written green SCIFixtureProject-green || return
+  xml="$(cat "$(e2e_xml_file green SCIFixtureProject-green)")"
+  assert_contains "${xml}" 'tests="2" failures="0" errors="0"'
+  assert_testcase_result "${xml}" testAddition pass
+  assert_testcase_result "${xml}" testString pass
+  assertEquals "final build status" "[success]" \
+    "$(cat "$(e2e green build)/build_status.txt" 2>/dev/null)"
+}
+
+test_e2e_red() {
+  local xml
+
+  e2e_build red red.smalltalk.ston
+  assertNotEquals "a failing project should exit non-zero: $(e2e red output)" \
+    0 "$(e2e red status)"
+  assert_xml_written red SCIFixtureProject-red || return
+  xml="$(cat "$(e2e_xml_file red SCIFixtureProject-red)")"
+  assert_contains "${xml}" 'tests="4" failures="1" errors="1"'
+  assert_testcase_result "${xml}" testFailure failure
+  assert_testcase_result "${xml}" testError error
+  assert_testcase_result "${xml}" testAddition pass
+  assert_testcase_result "${xml}" testString pass
+  assert_contains "${xml}" 'classname="Fixture.Failing.FixtureFailingTest"'
+}
+
+test_e2e_load_error_is_red() {
+  e2e_build bad_spec_url bad-spec-url.smalltalk.ston
+  assertNotEquals "a bad #specUrl should exit non-zero: $(e2e bad_spec_url output)" \
+    0 "$(e2e bad_spec_url status)"
+  # Rowan's message names the spec it could not read.
+  assert_contains "$(e2e bad_spec_url output)" "Could not read the Rowan load spec"
+  assert_contains "$(e2e bad_spec_url output)" "NoSuchFixtureSpec.ston"
+  if [[ -f "$(e2e_xml_file bad_spec_url SCIFixtureProject-bad-spec-url)" ]]; then
+    fail "nothing should be tested when the load fails"
+  fi
+}
+
+test_e2e_stone_stopped() {
+  local case stone root
+
+  e2e_build green .smalltalk.ston
+  e2e_build red red.smalltalk.ston
+  e2e_build bad_spec_url bad-spec-url.smalltalk.ston
+  for case in green red bad_spec_url; do
+    stone="$(e2e "${case}" stone)"
+    root="$(e2e "${case}" root)"
+    assertNotNull "the ${case} build should report its stone: $(e2e "${case}" output)" \
+      "${stone}"
+    is_file "${root}/log/${stone}.log" \
+      || fail "the ${case} stone should have run in ${root}"
+    assert_stopped "${root}" "${stone}" "${stone/smalltalkci_/smalltalkci_ldi_}"
+  done
 }
 
 source "${BASE}/lib/shunit2"
