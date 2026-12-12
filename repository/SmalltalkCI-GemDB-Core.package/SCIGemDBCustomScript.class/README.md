@@ -1,0 +1,1 @@
+I file in a custom script (preLoading, postLoading, preTesting, postTesting) on GemDB, which has no BinaryOrTextFile. I read the file in chunk format, as Pharo and Squeak do: chunks end with a single !, and !! stands for !. A script without any ! is one chunk.
