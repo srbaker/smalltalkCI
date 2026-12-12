@@ -339,6 +339,26 @@ gemdb::smalltalk_quote() {
 }
 
 ################################################################################
+# Print gemdb/load-smalltalkci.tpz with its placeholders filled in: load
+# smalltalkCI through the Rowan load spec at <spec_url>, from the checkout in
+# <projects_home>.
+# Globals:
+#   SMALLTALK_CI_HOME
+# Arguments:
+#   Spec URL, projects home
+################################################################################
+gemdb::load_smalltalkci_script() {
+  local spec_url projects_home fragment
+
+  spec_url="$(gemdb::smalltalk_quote "$1")"
+  projects_home="$(gemdb::smalltalk_quote "$2")"
+  fragment="$(< "${SMALLTALK_CI_HOME}/gemdb/load-smalltalkci.tpz")"
+  fragment="${fragment//@SPEC_URL@/"${spec_url}"}"
+  fragment="${fragment//@PROJECTS_HOME@/"${projects_home}"}"
+  printf '%s\n' "${fragment}"
+}
+
+################################################################################
 # Write the topaz script that loads smalltalkCI through its Rowan spec
 # (gemdb/load-smalltalkci.tpz) and then loads and tests the project that
 # <ston> describes, writing the JUnit XML to <xml_dir>.
@@ -351,16 +371,12 @@ gemdb::write_session_script() {
   local script="$1"
   local ston="$2"
   local xml_dir="$3"
-  local home spec_url projects_home fragment
+  local home
 
   home="$(cd "${SMALLTALK_CI_HOME}" && pwd)"
-  spec_url="$(gemdb::smalltalk_quote "file:${home}/rowan/specs/SmalltalkCI.ston")"
-  projects_home="$(gemdb::smalltalk_quote "$(dirname "${home}")")"
-  fragment="$(< "${SMALLTALK_CI_HOME}/gemdb/load-smalltalkci.tpz")"
-  fragment="${fragment//@SPEC_URL@/"${spec_url}"}"
-  fragment="${fragment//@PROJECTS_HOME@/"${projects_home}"}"
   {
-    printf '%s\n' "${fragment}"
+    gemdb::load_smalltalkci_script "file:${home}/rowan/specs/SmalltalkCI.ston" \
+      "$(dirname "${home}")"
     printf 'run\n'
     printf "SmalltalkCIGemDB loadAndTest: '%s' xmlLogDirPath: '%s'.\n" \
       "$(gemdb::smalltalk_quote "${ston}")" \

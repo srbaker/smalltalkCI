@@ -4,6 +4,12 @@
 # GemDB 4.0.0.a10+ product in $GEMSTONE and are not part of all_tests.sh.
 #
 #   GEMSTONE=/path/to/GemStone64Bit4.0.0.a10-x86_64.Linux tests/gemdb_integration.sh
+#
+# They cover the stone lifecycle, loading smalltalkCI into a stone through its
+# Rowan spec (and running smalltalkCI's own SUnit tests there), and ./run.sh
+# builds of a fixture project end to end. Every stone runs in its own
+# GEMSTONE_GLOBAL_DIR under _builds/ and is stopped by the run that started it.
+# Set SCI_GEMDB_KEEP_DIR=true to keep the stones' directories and logs.
 ################################################################################
 
 readonly BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,6 +33,12 @@ config_colorful="false"
 assert_contains() {
   if [[ "$1" != *"$2"* ]]; then
     fail "Expected '$1' to contain '$2'"
+  fi
+}
+
+assert_not_contains() {
+  if [[ "$1" == *"$2"* ]]; then
+    fail "Expected '$1' not to contain '$2'"
   fi
 }
 
@@ -65,10 +77,19 @@ oneTimeSetUp() {
   mkdir -p "${RUNS}"
   printf 'run\n3+4\n%%\n' > "${RUNS}/sum.tpz"
   printf 'run\nnil fooBarBaz\n%%\nrun\n6*7\n%%\n' > "${RUNS}/error.tpz"
+  # Stop the load stone however the script ends, then let shunit2 clean up.
+  trap 'load_stone_stop; _shunit_cleanup EXIT' 0
+  load_stone_start
 }
 
 oneTimeTearDown() {
   local locks build
+
+  load_stone_stop
+  if [[ "${SCI_GEMDB_KEEP_DIR:-false}" == true ]]; then
+    echo "Keeping ${RUNS} and the end-to-end build folders." 1>&2
+    return
+  fi
 
   # Never delete the root of a service that is still running: its lock files
   # are the only way to stop it by name.
@@ -243,6 +264,156 @@ test_run_sh_rejects_old_product() {
   if [[ "${output}" == *"Creating GemDB stone"* ]]; then
     fail "No stone should be created for an old product"
   fi
+}
+
+################################################################################
+# smalltalkCI loaded into a stone through its Rowan spec, with
+# gemdb/load-smalltalkci.tpz, the way GemDB builds load it. oneTimeSetUp starts
+# one stone for these tests and loads smalltalkCI with its tests into it.
+################################################################################
+
+readonly LOAD_STONE="sci_load_$$"
+readonly LOAD_LDI="sci_load_ldi_$$"
+readonly LOAD_ROOT="${RUNS}/load"
+readonly LOAD_SPEC_DIR="${BASE}/rowan/specs"
+LOAD_STONE_PID=""
+LOAD_LDI_PID=""
+LOAD_STATUS=""
+
+# Start the load stone and load smalltalkCI and its tests into it, committed.
+# Sets LOAD_STATUS to the load's exit status.
+load_stone_start() {
+  LOAD_STATUS=1
+  if ! (gemdb::create_stone "${PRODUCT}" "${LOAD_ROOT}" "${LOAD_STONE}" \
+        "${LOAD_LDI}") > "${RUNS}/load-stone.out" 2>&1; then
+    echo "Could not start stone ${LOAD_STONE}:" 1>&2
+    cat "${RUNS}/load-stone.out" 1>&2
+  fi
+  # create_stone ran in a subshell; find what it started.
+  LOAD_STONE_PID="$(GEMSTONE_GLOBAL_DIR="${LOAD_ROOT}" \
+    gemdb::service_pid Stone "${LOAD_STONE}")"
+  LOAD_LDI_PID="$(GEMSTONE_GLOBAL_DIR="${LOAD_ROOT}" \
+    gemdb::service_pid Netldi "${LOAD_LDI}")"
+  [[ -n "${LOAD_STONE_PID}" ]] || return 0
+  load_smalltalkci "file:${LOAD_SPEC_DIR}/SmalltalkCI-Tests.ston" \
+    > "${LOAD_ROOT}/log/load.out"
+  LOAD_STATUS=$?
+  if [[ "${LOAD_STATUS}" != 0 ]]; then
+    cat "${LOAD_ROOT}/log/load.out"
+  fi
+}
+
+# Stop the load stone and its NetLDI, if this script started them.
+load_stone_stop() {
+  GEMDB_STONE_PID="${LOAD_STONE_PID}"
+  GEMDB_LDI_PID="${LOAD_LDI_PID}"
+  LOAD_STONE_PID=""
+  LOAD_LDI_PID=""
+  GEMSTONE_GLOBAL_DIR="${LOAD_ROOT}" gemdb::stop_stone "${LOAD_STONE}" "${LOAD_LDI}"
+}
+
+# Run the topaz commands on stdin in a DataCurator session of the load stone.
+# Any Smalltalk error exits topaz with status 1.
+load_topaz() {
+  local script
+  script="$(mktemp "${RUNS}/load-session.XXXXXX")"
+  cat > "${script}"
+  GEMSTONE_GLOBAL_DIR="${LOAD_ROOT}" gemdb::topaz "${LOAD_STONE}" "${script}" 2>&1
+}
+
+# Load smalltalkCI with the load script, the way the GemDB path does.
+# The second argument is the directory containing the checkout (Rowan's
+# projectsHome), by default this checkout's parent; the third is the topaz
+# command run after the load, commit by default.
+load_smalltalkci() {
+  local spec_url="$1" projects_home="${2:-$(dirname "${BASE}")}"
+  local finish="${3:-commit}"
+  {
+    SMALLTALK_CI_HOME="${BASE}" gemdb::load_smalltalkci_script \
+      "${spec_url}" "${projects_home}"
+    printf '%s\n' "${finish}"
+  } | load_topaz
+}
+
+# Evaluate a Smalltalk expression answering a String and print that String.
+load_eval() {
+  local output
+  output="$(printf 'run\nGsFile stdout nextPutAll: %s; lf; nextPutAll: %s; lf; nextPutAll: %s; lf.\n%%\n' \
+    "'SCIOUT-BEGIN'" "($1)" "'SCIOUT-END'" | load_topaz)" \
+    || { echo "${output}"; return 1; }
+  sed -n '/^SCIOUT-BEGIN$/,/^SCIOUT-END$/{/^SCIOUT-/d;p}' <<< "${output}"
+}
+
+# Copy this checkout's Rowan project to a directory of its own, to change it.
+load_copy_checkout() {
+  local checkout="${LOAD_ROOT}/copies/$1"
+  mkdir -p "${checkout}"
+  cp -R "${BASE}/rowan" "${BASE}/repository" "${checkout}/"
+  echo "${checkout}"
+}
+
+test_smalltalkci_loads_via_rowan() {
+  local packages package
+  assertEquals "load exit status" 0 "${LOAD_STATUS}"
+  packages="$(load_eval "(((Rowan projectNamed: 'SmalltalkCI') packageNames asSortedCollection) inject: '' into: [ :all :each | all, each, (String with: Character lf) ])")"
+  for package in SmalltalkCI-Core SmalltalkCI-GemStone-Core SmalltalkCI-GemDB-Core \
+      SmalltalkCI-Tests SmalltalkCI-GemStone-Tests SmalltalkCI-GemDB-Tests; do
+    assert_contains "${packages}" "${package}"
+  done
+  # SmalltalkCI-Excluded-Tests extends Object, so it is left out.
+  assert_not_contains "${packages}" "SmalltalkCI-Excluded-Tests"
+}
+
+test_load_leaves_no_warnings() {
+  local warnings
+  assertEquals "load exit status" 0 "${LOAD_STATUS}"
+  warnings="$(grep '^SmalltalkCI load warning:' "${LOAD_ROOT}/log/load.out")"
+  assertEquals "warnings during load" "" "${warnings}"
+}
+
+test_bad_spec_url_fails_loudly() {
+  local output status=0
+  output="$(load_smalltalkci "file:${LOAD_SPEC_DIR}/NoSuchSpec.ston")" || status=$?
+  assertNotEquals "exit status for a bad spec URL" 0 "${status}"
+  # The error names the spec.
+  assert_contains "${output}" "NoSuchSpec.ston"
+}
+
+test_load_reports_and_resumes_warnings() {
+  local checkout output status=0
+  checkout="$(load_copy_checkout smalltalkCI-warning)"
+  printf ".\nWarning signal: 'sciTestWarning'.\n" \
+    >> "${checkout}/rowan/components/SmalltalkCIGemDBPreload.st"
+  output="$(load_smalltalkci "file:${checkout}/rowan/specs/SmalltalkCI.ston" \
+    "$(dirname "${checkout}")" abort)" || status=$?
+  assertEquals "exit status for a load with a warning: ${output}" 0 "${status}"
+  # The warning is reported and the load goes on.
+  assert_contains "${output}" "SmalltalkCI load warning: sciTestWarning"
+  assert_contains "${output}" "SmalltalkCI loaded"
+}
+
+test_compile_error_fails_loudly() {
+  local checkout output status=0
+  checkout="$(load_copy_checkout smalltalkCI-broken)"
+  printf 'accessing\nbroken\n\t^ sciNoSuchVariable' > \
+    "${checkout}/repository/SmalltalkCI-GemDB-Core.package/SCIGemDBSmalltalk.class/instance/broken.st"
+  output="$(load_smalltalkci "file:${checkout}/rowan/specs/SmalltalkCI.ston" \
+    "$(dirname "${checkout}")" abort)" || status=$?
+  assertNotEquals "exit status for a compile error" 0 "${status}"
+  # The error names the undefined variable.
+  assert_contains "${output}" "sciNoSuchVariable"
+}
+
+# Every test of smalltalkCI passes on GemDB, except those that
+# SCIGemDBTestExclusions excludes (with a reason).
+test_smalltalkci_tests_pass() {
+  local results failing
+  assertEquals "load exit status" 0 "${LOAD_STATUS}"
+  results="$(load_eval "SCIGemDBTestExclusions runProjectTestsReport")"
+  echo "${results}" | grep '^TOTAL\|^EXCLUDED'
+  assert_contains "${results}" "TOTAL"
+  failing="$(sed -n 's/^\(FAIL\|ERROR\) //p' <<< "${results}")"
+  assertEquals "failures and errors" "" "${failing}"
 }
 
 ################################################################################
