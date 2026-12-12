@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SCIMockSmalltalkCI",
+	"category" : "SmalltalkCI-GemDB-Tests",
+	"classinstvars" : [ "platformSymbol", "stdout" ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIRowanLoadSpecMockPlatform",
+	"type" : "normal"
+}

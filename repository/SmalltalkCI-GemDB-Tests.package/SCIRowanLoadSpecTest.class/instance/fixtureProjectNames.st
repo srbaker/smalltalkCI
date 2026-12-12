@@ -1,0 +1,3 @@
+private
+fixtureProjectNames
+	^ #( 'SCIRowanFixture' 'SCIRowanBrokenFixture' )

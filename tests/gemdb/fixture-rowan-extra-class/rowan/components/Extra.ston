@@ -1,0 +1,9 @@
+RwLoadComponent {
+	#name : 'Extra',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'SCIRowanFixture-Extra'
+	],
+	#comment : ''
+}

@@ -1,0 +1,14 @@
+RwLoadSpecificationV2 {
+	#specName : 'SCIRowanBrokenFixture',
+	#projectName : 'SCIRowanBrokenFixture',
+	#projectSpecFile : 'rowan/project.ston',
+	#componentNames : [ 'Core' ],
+	#platformProperties : {
+		'gemstone' : {
+			'allusers' : {
+				#defaultSymbolDictName : 'SCIRowanBrokenFixtureGlobals'
+			}
+		}
+	},
+	#comment : ''
+}
