@@ -1,7 +1,7 @@
 helpers
 customScripts: aPhase
 	| input |
-	input := self instVarNamed: aPhase.
+	input := self perform: aPhase asSymbol.
 	input ifNil: [ ^ #() ].
 	(input isKindOf: SCICustomScript) ifTrue: [ ^ {input} ].
 	input isString ifTrue: [ ^ { SCICustomScript newForPath: input } ].
