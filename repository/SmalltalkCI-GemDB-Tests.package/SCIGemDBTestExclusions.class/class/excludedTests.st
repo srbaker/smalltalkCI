@@ -7,10 +7,10 @@ excludedTests
 	^ Dictionary new
 		at: 'SCIGemStoneMonticelloLoadSpecTest>>testAddLoadedClassesFrom' put: 'Monticello only: needs MCOrganizationDefinition';
 		at: 'SCIMonticelloLoadSpecTest>>testRepository' put: 'Monticello only: needs MCHttpRepository';
-		at: 'SmalltalkCITest>>testAuthor' put: 'Metacello only: the author is kept by MetacelloPlatform';
 		at: 'SmalltalkCISpecTest>>testClassesToTest' put: 'Metacello only: expects a SCIMetacelloLoadSpec to answer the classes of the BaselineOfSmalltalkCI registration';
 		at: 'SCITestRunnerTest>>testRunClasses' put: fixture;
 		at: 'SCITestRunnerTest>>testRunSpecNamed' put: fixture;
 		at: 'SCITestReporterXMLTest>>testReportFailure' put: fixture;
+		at: 'SCITestReporterXMLTest>>testReportSuccess' put: 'runs every SmalltalkCITest and expects all of them to pass, but SmalltalkCITest>>testClassesFrom ' , fixture;
 		at: 'SmalltalkCITest>>testClassesFrom' put: fixture;
 		yourself

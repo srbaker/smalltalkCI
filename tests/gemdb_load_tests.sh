@@ -18,32 +18,11 @@ GEMDB_ROOT=""
 STONE_STARTED=false
 LOAD_STATUS=""
 
-# Tests that still fail on GemDB until the GemDB platform class provides the
-# author (SmalltalkCIGemstone class>>getAuthor asks MCPlatformSupport, and
-# every SmalltalkCI instance asks for it), Rowan-based package lookup, file
-# I/O, newLine, and error serialization without DebuggerLogEntry. Each one
-# listed here may fail; any other failure fails test_smalltalkci_tests_pass.
-readonly PENDING_PLATFORM_CLASS="
-SCICustomScriptTest>>testFileInFrom -- file I/O
-SCIMetacelloLoadSpecTest>>testSimple -- author
-SCITestReporterXMLTest>>testReportSuccess -- author, package lookup, error serialization
-SmalltalkCISpecTest>>testFromFile -- file I/O
-SmalltalkCITest>>testAppVeyorDetection -- author
-SmalltalkCITest>>testClassesForCategories -- author
-SmalltalkCITest>>testClassesForPackages -- author, package lookup
-SmalltalkCITest>>testClassesInCategory -- author
-SmalltalkCITest>>testClassesInPackage -- author, package lookup
-SmalltalkCITest>>testClassesOfProjects -- author, package lookup
-SmalltalkCITest>>testClassesWithCategoryNames -- author
-SmalltalkCITest>>testClassesWithPackageNames -- author, package lookup
-SmalltalkCITest>>testGitLabCIDetection -- author
-SmalltalkCITest>>testNew -- author
-SmalltalkCITest>>testNewTravisID -- author
-SmalltalkCITest>>testResolveAllWith -- author
-SmalltalkCITest>>testResolveWith -- author
-SmalltalkCITest>>testTravisDetection -- author, file I/O
-SmalltalkCITest>>testTravisFold -- author, newLine
-"
+# Tests that may still fail on GemDB, one per line as "Class>>selector -- reason".
+# Empty: SmalltalkCIGemDB makes every test of the project pass on GemDB, except
+# those SCIGemDBTestExclusions excludes (with a reason). Any failure or error
+# not listed here fails test_smalltalkci_tests_pass.
+readonly PENDING_PLATFORM_CLASS=""
 
 gemdb::available() {
   [[ -n "${GEMSTONE:-}" && -f "${GEMSTONE}/bin/extent0.rowan3.dbf" ]]
