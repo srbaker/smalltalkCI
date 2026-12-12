@@ -1,0 +1,1 @@
+I check, on GemDB, the parts of SmalltalkCI-Core that once used messages GemDBs kernel lacks (includesBehavior:, addToSuiteFromSelectors:, removeAllFoundIn:, instVarNamed:, Random>>nextInt:, ByteArray>>hex, Time class>>millisecondsToRun:, TestCase>>shouldPass), without going through SmalltalkCI instance creation.
