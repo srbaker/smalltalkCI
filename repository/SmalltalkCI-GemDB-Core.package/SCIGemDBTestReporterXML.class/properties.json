@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SCIGemStoneTestReporterXML",
+	"category" : "SmalltalkCI-GemDB-Core",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIGemDBTestReporterXML",
+	"type" : "normal"
+}

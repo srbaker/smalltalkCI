@@ -4,7 +4,7 @@ failAndQuit: aString
 	| message |
 	<haltOrBreakpointForTesting> "Skip method in Pharo linter"
 	
-	message := aString, String cr, String cr, 'To inspect this error, open the image in the "', self platformClass imagePath, '" directory.'.
+	message := aString, (String with: Character cr with: Character cr), 'To inspect this error, open the image in the "', self platformClass imagePath, '" directory.'.
 	self
 		printErrorToStdout: message;
 		saveAndQuitImage;

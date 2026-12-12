@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SCIMetacelloLoadSpec",
+	"category" : "SmalltalkCI-GemDB-Core",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIGemDBMetacelloLoadSpec",
+	"type" : "normal"
+}

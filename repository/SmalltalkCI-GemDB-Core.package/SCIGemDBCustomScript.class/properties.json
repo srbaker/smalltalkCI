@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "SCICustomScript",
+	"category" : "SmalltalkCI-GemDB-Core",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIGemDBCustomScript",
+	"type" : "normal"
+}

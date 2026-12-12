@@ -1,0 +1,1 @@
+I check SmalltalkCIGemDB, the platform class smalltalkCI picks on a GemDB (Rowan, no Metacello) stone.

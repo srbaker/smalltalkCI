@@ -1,0 +1,1 @@
+I write the JUnit XML report on GemDB, as SCIGemStoneTestReporterXML does, without AnsiWriteStream, which GemDB lacks. The file is <xmlLogDirPath>/<suite name>.xml.

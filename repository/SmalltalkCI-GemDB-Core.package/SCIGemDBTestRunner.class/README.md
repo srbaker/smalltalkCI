@@ -1,0 +1,1 @@
+I run tests on GemDB. Unlike SCIGemStoneTestRunner, I do not save a continuation for each failure or error: GemDB has no DebuggerLogEntry, and saving one would commit in the middle of the test run. The stack of each failure and error still goes into the reports.

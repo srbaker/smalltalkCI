@@ -1,0 +1,4 @@
+testing
+testGemstonePlatformNotCompatibleOnGemDB
+	self assert: SmalltalkCIGemDB isPlatformCompatible.
+	self deny: SmalltalkCIGemstone isPlatformCompatible
