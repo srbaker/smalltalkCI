@@ -99,6 +99,11 @@ print_help() {
                             stone is expected to be managed independently of the run.sh
                             script. 
 
+  GEMDB OPTIONS (GemDB64-*, GemStone/S 64 4.0.0.a10 and later):
+    --gemdb-PRODUCT=<gemdb-product-directory>
+                            Specify the GemDB product directory. Defaults to \$GEMSTONE.
+                            There is no product download.
+
   EXAMPLE:
     $(basename -- $0) -s "Squeak64-trunk" --headfull /path/to/project/.smalltalk.ston
 
