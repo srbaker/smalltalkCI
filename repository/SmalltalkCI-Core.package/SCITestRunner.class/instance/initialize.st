@@ -1,5 +1,5 @@
 initialize-release
 initialize
 	super initialize.
-	suiteTime := 0 asDuration.
+	suiteTime := Duration zero.
 	results := Dictionary new

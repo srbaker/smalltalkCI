@@ -1,0 +1,11 @@
+{
+	"commentStamp" : "",
+	"super" : "Object",
+	"category" : "SmalltalkCI-GemDB-Tests",
+	"classinstvars" : [ ],
+	"pools" : [ ],
+	"classvars" : [  ],
+	"instvars" : [  ],
+	"name" : "SCIGemDBTestExclusions",
+	"type" : "normal"
+}

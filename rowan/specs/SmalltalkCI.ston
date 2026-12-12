@@ -1,0 +1,14 @@
+RwLoadSpecificationV2 {
+	#specName : 'SmalltalkCI',
+	#projectName : 'SmalltalkCI',
+	#projectSpecFile : 'rowan/project.ston',
+	#componentNames : [ 'Core', 'GemDB' ],
+	#platformProperties : {
+		'gemstone' : {
+			'allusers' : {
+				#defaultSymbolDictName : 'SmalltalkCIGlobals'
+			}
+		}
+	},
+	#comment : 'smalltalkCI, to run the tests of a project on GemDB. The symbol dictionary is not named SmalltalkCI, which would collide with the class SmalltalkCI.'
+}

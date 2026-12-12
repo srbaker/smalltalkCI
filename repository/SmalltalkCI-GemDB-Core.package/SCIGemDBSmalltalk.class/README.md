@@ -1,0 +1,1 @@
+I stand in for the global Smalltalk on GemDB, which has none, for the few messages smalltalkCI sends it. I look names up in the sessions symbol list, and treat a name bound to nil (the placeholders bound by SmalltalkCIGemDBPreload) as absent. The SmalltalkCIGemDBPostload doit binds Smalltalk to an instance of me.

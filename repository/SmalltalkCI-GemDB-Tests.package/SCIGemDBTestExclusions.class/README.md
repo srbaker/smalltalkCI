@@ -1,0 +1,1 @@
+I know which of smalltalkCIs own tests do not apply on GemDB, and why (see class>>excludedTests), and run the rest of the SmalltalkCI Rowan projects tests (class>>runProjectTestsReport).

@@ -1,5 +1,5 @@
 accessing
 passed
-	testCase shouldPass
+	(SmalltalkCI shouldPass: testCase)
 		ifTrue: [ ^ testError isNil ]
 		ifFalse: [ ^ testError isNil not ]

@@ -1,0 +1,11 @@
+RwLoadComponent {
+	#name : 'GemDB',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'SmalltalkCI-GemDB-Core'
+	],
+	#preloadDoitName : 'SmalltalkCIGemDBPreload',
+	#postloadDoitName : 'SmalltalkCIGemDBPostload',
+	#comment : 'The GemDB platform layer. SmalltalkCIGemDBPreload.st binds, before anything compiles, the globals the shared packages name but GemDB lacks; SmalltalkCIGemDBPostload.st binds Smalltalk to the SCIGemDBSmalltalk facade.'
+}
