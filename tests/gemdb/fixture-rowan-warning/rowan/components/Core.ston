@@ -1,0 +1,10 @@
+RwLoadComponent {
+	#name : 'Core',
+	#projectNames : [ ],
+	#componentNames : [ ],
+	#packageNames : [
+		'SCIRowanFixture-Core'
+	],
+	#preloadDoitName : 'SCIRowanFixtureWarning',
+	#comment : 'Signals a Warning before the package loads.'
+}
