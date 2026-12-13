@@ -197,8 +197,9 @@ test_create_stone_refuses_used_root() {
 
 # Print the "<stone> <root>" that a build reported creating.
 reported_stone() {
-  sed -n 's/^Creating GemDB stone \([A-Za-z0-9_]*\) in \(.*\)\.\.\.$/\1 \2/p' \
-    <<< "$1" | head -n 1
+  sed -e $'s/\e\\[[0-9;]*m//g' <<< "$1" \
+    | sed -n 's/^Creating GemDB stone \([A-Za-z0-9_]*\) in \(.*\)\.\.\.$/\1 \2/p' \
+    | head -n 1
 }
 
 test_run_build_stops_stone() {
@@ -423,10 +424,14 @@ test_smalltalkci_tests_pass() {
 # Run ./run.sh on the fixture project's smalltalkCI spec <spec> once, and keep
 # what it did under ${RUNS}/e2e/<case>: its output, exit status, stone, stone
 # root and build folder. Later calls for the same case reuse the first run.
+# Builds run with --no-color unless <color> is "color".
 e2e_build() {
-  local case="$1" spec="$2"
+  local case="$1" spec="$2" color="${3:-}"
   local dir="${RUNS}/e2e/${case}"
   local output status=0 stone root
+  local color_option="--no-color"
+
+  [[ "${color}" == color ]] && color_option=""
 
   if [[ -f "${dir}/status" ]]; then
     return 0
@@ -434,7 +439,7 @@ e2e_build() {
   mkdir -p "${dir}"
   output="$(
     cd "${E2E_PROJECT}"
-    env -u SMALLTALK_CI_HOME "${BASE}/run.sh" --no-color --no-tracking \
+    env -u SMALLTALK_CI_HOME "${BASE}/run.sh" ${color_option} --no-tracking \
       -s GemDB64-4.0.0.a10 --gemdb-PRODUCT="${PRODUCT}" "${spec}" 2>&1
   )" || status=$?
   printf '%s\n' "${output}" > "${dir}/output"
@@ -507,6 +512,14 @@ test_e2e_green() {
     "$(cat "$(e2e green build)/build_status.txt" 2>/dev/null)"
 }
 
+test_e2e_green_in_color() {
+  # The default build, as a user runs it: colored output on.
+  e2e_build green_color .smalltalk.ston color
+  assertEquals "a passing project should exit 0 in color: $(e2e green_color output)" \
+    0 "$(e2e green_color status)"
+  assert_contains "$(e2e green_color output)" $'\e[1m'
+}
+
 test_e2e_red() {
   local xml
 
@@ -541,7 +554,8 @@ test_e2e_stone_stopped() {
   e2e_build green .smalltalk.ston
   e2e_build red red.smalltalk.ston
   e2e_build bad_spec_url bad-spec-url.smalltalk.ston
-  for case in green red bad_spec_url; do
+  e2e_build green_color .smalltalk.ston color
+  for case in green red bad_spec_url green_color; do
     stone="$(e2e "${case}" stone)"
     root="$(e2e "${case}" root)"
     assertNotNull "the ${case} build should report its stone: $(e2e "${case}" output)" \

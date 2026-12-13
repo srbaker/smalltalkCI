@@ -1,3 +1,3 @@
 ansi
 escape
-	^ Character escape asString
+	^ String with: (Character codePoint: 27)
